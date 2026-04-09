@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HardwareLK — Admin Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a; --surface: #141414; --surface2: #1e1e1e; --border: #282828;
+    --accent: #d4ff4e; --text: #f0f0f0; --muted: #777; --danger: #ff5c5c;
+    --success: #4eff91; --warning: #ffbb3a; --info: #5bc8fa;
+    --radius: 12px; --sidebar-w: 256px; --btn-text: #0f0f0f;
+    --shadow: 0 4px 32px rgba(0,0,0,0.5);
+  }
+  [data-theme="light"] {
+    --bg: #f0f2f0; --surface: #ffffff; --surface2: #e8eee8; --border: #d0d8d0;
+    --accent: #5ab223; --text: #111; --muted: #6b7280; --btn-text: #fff;
+    --shadow: 0 4px 24px rgba(0,0,0,0.1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; overflow-x: hidden; transition: background 0.3s, color 0.3s; }
+  h1,h2,h3,h4 { font-family: 'Syne', sans-serif; font-weight: 700; }
+
+  /* AUTH */
+  .auth-screen { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: var(--bg); }
+  .auth-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 44px; max-width: 420px; width: 100%; box-shadow: var(--shadow); }
+  .logo-wrap { display: flex; align-items: center; gap: 10px; justify-content: center; margin-bottom: 8px; }
+  .logo-icon { width: 40px; height: 40px; background: var(--accent); border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+  .logo-icon svg { width: 22px; height: 22px; }
+  .logo-text { font-family:'Syne',sans-serif;font-size:28px;letter-spacing:2px;color:var(--text);line-height:1; }
+  .logo-text span { color: var(--accent); }
+  .admin-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,92,92,0.1); border: 1px solid var(--danger); color: var(--danger); border-radius: 20px; padding: 4px 14px; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin: 0 auto 28px; }
+  .form-label { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .form-input { width: 100%; padding: 12px 16px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: 'DM Sans', sans-serif; margin-bottom: 16px; outline: none; font-size: 14px; }
+  .form-input:focus { border-color: var(--danger); }
+  .btn-admin { background: var(--danger); color: white; border: none; padding: 14px; border-radius: 10px; font-family: 'Syne', sans-serif; font-weight: 700; cursor: pointer; width: 100%; font-size: 15px; }
+
+  /* PASSWORD TOGGLE FIX */
+  .pw-wrap { position: relative; margin-bottom: 16px; width: 100%; display: block; }
+  .pw-wrap .form-input { margin-bottom: 0; padding-right: 44px; /* Ensure text doesn't overlap icon */ }
+  .pw-eye { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: var(--muted); font-size: 16px; cursor: pointer; outline: none; padding: 4px; display: flex; align-items: center; justify-content: center; transition: color 0.2s; }
+  .pw-eye:hover { color: var(--text); }
+
+  /* LAYOUT */
+  .app-layout { display: none; min-height: 100vh; }
+  .sidebar { width: var(--sidebar-w); background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; height: 100vh; position: sticky; top: 0; flex-shrink: 0; z-index: 60; }
+  .sidebar-logo { padding: 22px 22px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+  .sidebar-logo-text { font-family:'Syne',sans-serif;font-size:18px;letter-spacing:2px;color:var(--text);line-height:1; }
+  .sidebar-logo-text span { color: var(--accent); }
+  .admin-tag { font-size: 10px; background: rgba(255,92,92,0.15); color: var(--danger); padding: 2px 8px; border-radius: 10px; }
+  .content-area { flex: 1; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; }
+  .top-bar { height: 66px; padding: 0 32px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: var(--bg); position: sticky; top: 0; z-index: 50; }
+
+  .nav-section-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); padding: 16px 22px 6px; }
+  .nav-btn { padding: 10px 22px; color: var(--muted); cursor: pointer; display: flex; align-items: center; gap: 12px; font-size: 13.5px; border-left: 3px solid transparent; border-top: none; border-right: none; border-bottom: none; background: none; width: 100%; text-align: left; transition: all 0.15s; font-weight: 500; }
+  .nav-btn.active { color: var(--accent); background: rgba(212,255,78,0.05); border-left-color: var(--accent); font-weight: 600; }
+  [data-theme="light"] .nav-btn.active { background: rgba(90,178,35,0.08); }
+  .nav-btn:hover:not(.active) { background: var(--surface2); color: var(--text); }
+  .nav-icon { width: 20px; text-align: center; font-size: 15px; }
+  .nav-badge { margin-left: auto; background: var(--danger); color: white; font-size: 10px; padding: 2px 7px; border-radius: 20px; font-weight: 700; }
+
+  .tab-content { display: none; padding: 28px 32px; }
+  .tab-content.active { display: block; }
+  .section-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between; }
+
+  /* STAT CARDS */
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px,1fr)); gap: 16px; margin-bottom: 28px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); padding: 22px; border-radius: var(--radius); }
+  .stat-label { font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: 1px; margin-bottom: 8px; }
+  .stat-value { font-size: 28px; font-family: 'Syne', sans-serif; font-weight: 700; }
+  .stat-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .stat-card.accent-card { background: var(--accent); border-color: var(--accent); }
+  .stat-card.accent-card .stat-label, .stat-card.accent-card .stat-value, .stat-card.accent-card .stat-sub { color: #0f0f0f; }
+
+  /* DATA TABLE */
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table th { text-align: left; padding: 11px 16px; border-bottom: 1px solid var(--border); font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 500; }
+  .data-table td { padding: 13px 16px; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: middle; }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: var(--surface2); }
+  .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 24px; }
+
+  .badge { display: inline-block; font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 500; }
+  .badge-pending { background: rgba(255,187,58,0.1); color: var(--warning); }
+  .badge-approved { background: rgba(78,255,145,0.1); color: var(--success); }
+  .badge-rejected { background: rgba(255,92,92,0.1); color: var(--danger); }
+  .badge-open { background: rgba(78,255,145,0.1); color: var(--success); }
+  .badge-closed { background: rgba(255,92,92,0.1); color: var(--danger); }
+  .badge-info { background: rgba(91,200,250,0.1); color: var(--info); }
+  .badge-new { background: rgba(255,187,58,0.1); color: var(--warning); }
+  .badge-completed { background: rgba(78,255,145,0.1); color: var(--success); }
+
+  /* BUTTONS */
+  .btn-sm { padding: 6px 14px; border-radius: 6px; font-size: 12px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.15s; }
+  .btn-approve { border: 1px solid var(--success); background: rgba(78,255,145,0.1); color: var(--success); }
+  .btn-approve:hover { background: var(--success); color: #0f0f0f; }
+  .btn-reject { border: 1px solid var(--danger); background: rgba(255,92,92,0.1); color: var(--danger); }
+  .btn-reject:hover { background: var(--danger); color: white; }
+  .btn-primary { background: var(--accent); color: var(--btn-text); border: none; padding: 12px 20px; border-radius: 10px; font-family: 'Syne', sans-serif; font-weight: 700; cursor: pointer; font-size: 14px; transition: opacity 0.15s; }
+  .btn-primary:hover { opacity: 0.9; }
+  .btn-danger { background: var(--danger); color: white; border: none; padding: 12px 20px; border-radius: 10px; font-family: 'Syne', sans-serif; font-weight: 700; cursor: pointer; font-size: 14px; }
+  .btn-outline { border: 1px solid var(--border); background: transparent; color: var(--text); padding: 10px 16px; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 13px; cursor: pointer; }
+
+  /* HARDWARE FORM */
+  .hw-form { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; margin-bottom: 24px; }
+  .hw-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 14px; align-items: end; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-field { padding: 10px 14px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 13px; outline: none; width: 100%; }
+  .form-field:focus { border-color: var(--accent); }
+
+  /* CHART */
+  .mini-chart { display: flex; align-items: flex-end; gap: 6px; height: 80px; padding: 0 4px; }
+  .mini-bar { flex: 1; border-radius: 4px 4px 0 0; background: var(--accent); opacity: 0.65; min-height: 4px; transition: height 0.5s; }
+
+  /* THEME TOGGLE */
+  .theme-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+
+  .toast { position: fixed; bottom: 28px; right: 28px; background: var(--surface2); border: 1px solid var(--border); padding: 14px 22px; border-radius: 12px; transform: translateY(120px); transition: 0.4s; z-index: 1000; font-size: 14px; box-shadow: var(--shadow); }
+  .toast.show { transform: translateY(0); }
+  .empty-state { text-align: center; padding: 48px 20px; color: var(--muted); border: 1px dashed var(--border); border-radius: var(--radius); }
+
+  /* PHOTO SPACE */
+  .photo-space { width: 100%; height: 180px; background: var(--surface2); border: 1px dashed var(--border); border-radius: var(--radius); display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted); font-size: 13px; gap: 8px; margin-bottom: 20px; cursor: pointer; }
+  .photo-space:hover { border-color: var(--accent); }
+
+  /* FIREBASE TABLE DOC */
+  .firebase-doc { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 16px; }
+  .firebase-doc h4 { font-size: 14px; margin-bottom: 12px; color: var(--accent); font-family: 'Courier New', monospace; }
+  .field-row { display: grid; grid-template-columns: 180px 80px 1fr; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+  .field-row:last-child { border-bottom: none; }
+  .field-name { color: var(--info); font-family: 'Courier New', monospace; }
+  .field-type { color: var(--warning); font-family: 'Courier New', monospace; }
+  .field-desc { color: var(--muted); }
+
+  footer { border-top: 1px solid var(--border); padding: 24px 32px; background: var(--surface); }
+  .footer-inner { display: flex; justify-content: space-between; align-items: center; }
+  .footer-logo { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .footer-logo span { color: var(--accent); }
+  .footer-copy { font-size: 12px; color: var(--muted); }
+
+  .fade-up { animation: fadeUp 0.4s ease-out; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* =========================================
+     MOBILE RESPONSIVENESS (Media Queries)
+     ========================================= */
+  @media (max-width: 900px) {
+    /* Stack layout completely */
+    #app-layout[style*="display: flex"] { flex-direction: column !important; }
+    
+    /* Convert sidebar to a top navigation bar */
+    .sidebar { width: 100%; height: auto; position: relative; border-right: none; display: flex; flex-direction: column; }
+    
+    /* Target the nav button container to make it horizontal scrolling */
+    .sidebar > div:nth-child(2) { flex: unset !important; display: flex; flex-direction: row; overflow-x: auto; padding: 0 8px; border-bottom: 1px solid var(--border); scrollbar-width: none; }
+    .sidebar > div:nth-child(2)::-webkit-scrollbar { display: none; }
+    
+    /* Adjust buttons inside the horizontal nav */
+    .nav-section-label { display: none; }
+    .nav-btn { width: auto; flex-shrink: 0; padding: 14px 18px; border-left: none; border-bottom: 3px solid transparent; border-radius: 0; justify-content: center; }
+    .nav-btn.active { border-left-color: transparent; border-bottom-color: var(--accent); background: transparent !important; }
+    
+    /* Move Logout area slightly and style it */
+    .sidebar > div:nth-child(3) { padding: 8px 16px !important; border-bottom: 1px solid var(--border); }
+    .sidebar > div:nth-child(3) .nav-btn { justify-content: center; border-radius: 8px; border: 1px solid var(--border); padding: 8px; margin: 0 auto; max-width: 300px; }
+
+    /* Adjust Top bar */
+    .top-bar { height: auto; padding: 16px; flex-direction: column; gap: 16px; align-items: flex-start; z-index: 40; position: static; }
+    .top-bar > div { flex-wrap: wrap; width: 100%; justify-content: space-between; }
+    
+    /* Content Area & Tabs */
+    .content-area { overflow-y: visible; }
+    .tab-content { padding: 20px 16px; }
+    .section-title { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .section-title > div, .section-title .form-field { width: 100%; max-width: 100% !important; }
+
+    /* Forms and Grids */
+    .stat-grid { grid-template-columns: 1fr 1fr; }
+    .hw-grid { grid-template-columns: 1fr; gap: 12px; }
+    .hw-form { padding: 20px 16px; }
+    
+    /* Make all tables scroll horizontally */
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 8px; }
+    .data-table th, .data-table td { white-space: nowrap; }
+
+    /* Auth screen & Toasts */
+    .auth-card { padding: 32px 24px; margin: 20px; }
+    .toast { left: 50%; right: auto; bottom: 20px; transform: translate(-50%, 120px); width: 90%; max-width: 320px; text-align: center; }
+    .toast.show { transform: translate(-50%, 0); }
+
+    /* Footer */
+    .footer-inner { flex-direction: column; gap: 12px; text-align: center; }
+    
+    /* Pending list responsive overrides */
+    div[id="pending-list"] > div > div:first-child { flex-direction: column !important; align-items: stretch !important; gap: 14px; }
+    div[id="pending-list"] .btn-sm { width: 100%; justify-content: center; padding: 12px; }
+
+    /* Firebase schema responsive overrides */
+    .field-row { grid-template-columns: 1fr; gap: 4px; padding: 12px 0; }
+  }
+
+  @media (max-width: 480px) {
+    .stat-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="auth-screen" id="auth-screen">
+  <div class="auth-card fade-up">
+    <div class="logo-wrap">
+      <div class="logo-text">Hardware<span>LK</span></div>
+    </div>
+    <div style="text-align:center;margin-bottom:28px">
+      <div class="admin-badge">🔐 Admin Access Only</div>
+    </div>
+    <form onsubmit="adminLogin(event)">
+      <label class="form-label">Admin Username</label>
+      <input type="text" class="form-input" id="admin-user" placeholder="admin" required>
+      <label class="form-label">Admin Password</label>
+      <div class="pw-wrap"><input type="password" class="form-input" id="admin-pass" placeholder="••••••••" required><button type="button" class="pw-eye" onclick="window.toggleAdminPw('admin-pass',this)">👁</button></div>
+      <div id="auth-error" style="color:var(--danger);font-size:13px;margin-bottom:12px;display:none">Invalid credentials</div>
+      <button type="submit" class="btn-admin">Access Admin Panel →</button>
+    </form>
+    <p style="text-align:center;margin-top:16px;font-size:12px;color:var(--muted)">Restricted area — authorised personnel only</p>
+  </div>
+</div>
+
+<div class="app-layout" id="app-layout">
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <div>
+        <div class="sidebar-logo-text">Hardware<span>LK</span></div>
+        <span class="admin-tag">Admin</span>
+      </div>
+    </div>
+
+    <div style="flex:1;overflow-y:auto">
+      <div class="nav-section-label">Overview</div>
+      <button class="nav-btn active" onclick="switchTab('overview',this)">
+        <span class="nav-icon">📊</span> Dashboard
+      </button>
+
+      <div class="nav-section-label">Stores</div>
+      <button class="nav-btn" onclick="switchTab('pending',this)">
+        <span class="nav-icon">⏳</span> Pending Approval
+        <span class="nav-badge" id="pending-badge">0</span>
+      </button>
+      <button class="nav-btn" onclick="switchTab('stores',this)">
+        <span class="nav-icon">🏪</span> All Stores
+      </button>
+
+      <div class="nav-section-label">Platform</div>
+      <button class="nav-btn" onclick="switchTab('hardware',this)">
+        <span class="nav-icon">🔧</span> Hardware Catalog
+      </button>
+      <button class="nav-btn" onclick="switchTab('orders',this)">
+        <span class="nav-icon">📦</span> All Orders
+      </button>
+      <button class="nav-btn" onclick="switchTab('reviews',this)">
+        <span class="nav-icon">⭐</span> Reviews
+      </button>
+
+      <div class="nav-section-label">Setup</div>
+      <button class="nav-btn" onclick="switchTab('firebase',this)">
+        <span class="nav-icon">🔥</span> Firebase Schema
+      </button>
+      <button class="nav-btn" onclick="switchTab('settings',this)">
+        <span class="nav-icon">⚙️</span> Settings
+      </button>
+    </div>
+
+    <div style="padding:16px">
+      <button class="nav-btn" onclick="adminLogout()" style="color:var(--danger);border-left:none;border-radius:8px;width:100%">
+        <span class="nav-icon">🚪</span> Logout
+      </button>
+    </div>
+  </div>
+
+  <div class="content-area">
+    <div class="top-bar">
+      <h2 style="font-size:17px" id="tab-title">Admin Dashboard</h2>
+      <div style="display:flex;align-items:center;gap:14px">
+        <span style="font-size:12px;color:var(--muted)">Last refresh: <span id="last-refresh">—</span></span>
+        <button class="btn-outline" onclick="loadAllData()" style="font-size:12px;padding:8px 14px">🔄 Refresh</button>
+        <button class="theme-btn" id="theme-btn" onclick="toggleTheme()">🌙</button>
+        <div style="font-size:13px;color:var(--muted)">admin</div>
+      </div>
+    </div>
+
+    <div class="tab-content active" id="tab-overview">
+      <div class="stat-grid">
+        <div class="stat-card accent-card">
+          <div class="stat-label">Total Stores</div>
+          <div class="stat-value" id="s-total-stores">—</div>
+          <div class="stat-sub">Registered on platform</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Pending Approval</div>
+          <div class="stat-value" style="color:var(--warning)" id="s-pending">—</div>
+          <div class="stat-sub">Awaiting review</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Suspended Stores</div>
+          <div class="stat-value" style="color:var(--danger)" id="s-suspended">—</div>
+          <div class="stat-sub">Hidden from customers</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Open Stores</div>
+          <div class="stat-value" style="color:var(--success)" id="s-open">—</div>
+          <div class="stat-sub">Currently active</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Orders</div>
+          <div class="stat-value" id="s-total-orders">—</div>
+          <div class="stat-sub">All time</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Platform Revenue</div>
+          <div class="stat-value" style="color:var(--accent)" id="s-revenue">—</div>
+          <div class="stat-sub">Total completed orders</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Commission Earned</div>
+          <div class="stat-value" style="color:var(--success)" id="s-commission">—</div>
+          <div class="stat-sub">4% platform cut</div>
+        </div>
+      </div>
+
+      <div class="photo-space" style="margin-bottom:24px">
+        <span style="font-size:32px">📸</span>
+        <span>Platform Analytics Banner — Upload promotional image</span>
+        <span style="font-size:11px">(1400×300px recommended)</span>
+      </div>
+
+      <div class="section-title">Recent Activity</div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Type</th><th>Details</th><th>Amount</th><th>Status</th><th>Time</th></tr>
+          </thead>
+          <tbody id="activity-feed">
+            <tr><td colspan="5" style="text-align:center;padding:32px;color:var(--muted)">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-pending">
+      <div class="section-title">Pending Store Applications <span style="font-size:12px;font-weight:400;color:var(--muted)">Review and approve/reject new stores</span></div>
+      <div id="pending-list">
+        <div class="empty-state">Loading pending applications...</div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-stores">
+      <div class="section-title">
+        All Stores
+        <input type="text" class="form-field" style="max-width:240px;font-size:13px;padding:8px 14px" placeholder="🔍 Search stores..." oninput="filterStores(this.value)">
+      </div>
+      <div class="table-wrap">
+        <table class="data-table" id="stores-table">
+          <thead>
+            <tr>
+              <th>Store Name</th><th>Display Name</th><th>Owner</th><th>Location</th>
+              <th>Status</th><th>Shop</th><th>Rating</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="stores-tbody">
+            <tr><td colspan="8" style="text-align:center;padding:32px;color:var(--muted)">Loading stores...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-hardware">
+      <div class="section-title">Platform Hardware Catalog <span style="font-size:12px;font-weight:400;color:var(--muted)">Master list of all hardware items</span></div>
+
+      <div class="hw-form">
+        <h3 style="font-size:15px;margin-bottom:4px">+ Add New Hardware Item to Platform</h3>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:18px">Items added here appear as suggestions to all stores on the platform</p>
+
+        <div class="photo-space" style="height:120px;margin-bottom:16px">
+          <span style="font-size:24px">📷</span>
+          <span>Upload item reference photo (optional)</span>
+          <span style="font-size:11px">PNG/JPG · Max 2MB · 400×400px</span>
+        </div>
+
+        <div class="hw-grid">
+          <div class="form-group">
+            <label class="form-label" style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px">Item Name *</label>
+            <input class="form-field" type="text" id="hw-name" placeholder="e.g. Portland Cement 50kg">
+          </div>
+          <div class="form-group">
+            <label class="form-label" style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px">Category *</label>
+            <select class="form-field" id="hw-category">
+              <option value="Masonry">Masonry</option>
+              <option value="Metal">Metal</option>
+              <option value="Plumbing">Plumbing</option>
+              <option value="Electrical">Electrical</option>
+              <option value="Wood">Wood</option>
+              <option value="Roofing">Roofing</option>
+              <option value="Finishing">Finishing</option>
+              <option value="Hardware">Hardware</option>
+              <option value="Tools">Tools</option>
+              <option value="Safety">Safety</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px">Default Unit</label>
+            <select class="form-field" id="hw-unit">
+              <option value="bag">Bag</option><option value="kg">Kg</option><option value="piece">Piece</option>
+              <option value="rod">Rod</option><option value="cube">Cube</option><option value="litre">Litre</option>
+              <option value="box">Box</option><option value="roll">Roll</option><option value="sheet">Sheet</option>
+              <option value="sqft">Sqft</option><option value="metre">Metre</option>
+            </select>
+          </div>
+          <button class="btn-primary" onclick="addHardwareItem()" style="height:40px;padding:0 20px">+ Add Item</button>
+        </div>
+        <div class="form-group" style="margin-top:12px">
+          <label class="form-label" style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px">Description (visible to customers)</label>
+          <input class="form-field" type="text" id="hw-desc" placeholder="Short description shown when customers browse items">
+        </div>
+      </div>
+
+      <div class="section-title">Catalog Items</div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Item Name</th><th>Category</th><th>Unit</th><th>Description</th><th>Photo</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="hardware-tbody">
+            <tr><td colspan="6" style="text-align:center;padding:32px;color:var(--muted)">Loading catalog...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-orders">
+      <div class="section-title">
+        All Platform Orders
+        <div style="display:flex;gap:10px">
+          <select class="form-field" style="width:auto;font-size:12px;padding:7px 14px" onchange="filterOrders(this.value)" id="order-filter">
+            <option value="">All statuses</option>
+            <option value="new">New</option>
+            <option value="accepted">Accepted</option>
+            <option value="completed">Completed</option>
+            <option value="rejected">Rejected</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Order ID</th><th>Store</th><th>Items</th><th>Total</th><th>Commission</th><th>Payment</th><th>Status</th><th>Date</th></tr>
+          </thead>
+          <tbody id="orders-tbody">
+            <tr><td colspan="8" style="text-align:center;padding:32px;color:var(--muted)">Loading orders...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-reviews">
+      <div class="section-title">All Customer Reviews</div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Order</th><th>Store</th><th>Rating</th><th>Comment</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="reviews-tbody">
+            <tr><td colspan="5" style="text-align:center;padding:32px;color:var(--muted)">Loading reviews...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-firebase">
+      <div class="section-title">Firebase Firestore Schema</div>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:24px">Required Firestore collections and fields for the HardwareLK platform. Create these in your Firebase Console.</p>
+
+      <div class="firebase-doc">
+        <h4>📁 /Stores/{storeId}</h4>
+        <div class="field-row"><span class="field-name">StoreName</span><span class="field-type">string</span><span class="field-desc">Unique login ID (e.g. "silva-hardware") — used for login</span></div>
+        <div class="field-row"><span class="field-name">ShopName</span><span class="field-type">string</span><span class="field-desc">Display name shown to customers</span></div>
+        <div class="field-row"><span class="field-name">OwnerName</span><span class="field-type">string</span><span class="field-desc">Full name of the store owner</span></div>
+        <div class="field-row"><span class="field-name">Password</span><span class="field-type">string</span><span class="field-desc">Hashed password (use Firebase Auth in production)</span></div>
+        <div class="field-row"><span class="field-name">Location</span><span class="field-type">string</span><span class="field-desc">City or area e.g. "Nugegoda, Colombo"</span></div>
+        <div class="field-row"><span class="field-name">Phone</span><span class="field-type">string</span><span class="field-desc">Contact number</span></div>
+        <div class="field-row"><span class="field-name">Email</span><span class="field-type">string</span><span class="field-desc">Contact email</span></div>
+        <div class="field-row"><span class="field-name">isOpen</span><span class="field-type">boolean</span><span class="field-desc">true = visible and accepting orders; false = hidden from customers</span></div>
+        <div class="field-row"><span class="field-name">isApproved</span><span class="field-type">boolean</span><span class="field-desc">Admin must approve before store appears publicly</span></div>
+        <div class="field-row"><span class="field-name">WalletBalance</span><span class="field-type">number</span><span class="field-desc">Accumulated earnings after commission (Rs.)</span></div>
+        <div class="field-row"><span class="field-name">AverageRating</span><span class="field-type">number</span><span class="field-desc">Auto-calculated average from Reviews</span></div>
+        <div class="field-row"><span class="field-name">createdAt</span><span class="field-type">timestamp</span><span class="field-desc">Firestore serverTimestamp()</span></div>
+        <div class="field-row"><span class="field-name">PhotoURL</span><span class="field-type">string</span><span class="field-desc">Optional store front photo URL (Firebase Storage)</span></div>
+      </div>
+
+      <div class="firebase-doc">
+        <h4>📁 /StoreInventory/{docId}</h4>
+        <div class="field-row"><span class="field-name">StoreID</span><span class="field-type">string</span><span class="field-desc">Reference to Stores document ID</span></div>
+        <div class="field-row"><span class="field-name">ItemName</span><span class="field-type">string</span><span class="field-desc">Full name of the inventory item</span></div>
+        <div class="field-row"><span class="field-name">Unit</span><span class="field-type">string</span><span class="field-desc">Unit type: bag, kg, piece, rod, etc.</span></div>
+        <div class="field-row"><span class="field-name">Price</span><span class="field-type">number</span><span class="field-desc">Current price in Rs.</span></div>
+        <div class="field-row"><span class="field-name">UpdatedAt</span><span class="field-type">string</span><span class="field-desc">Date of last price update (YYYY-MM-DD)</span></div>
+        <div class="field-row"><span class="field-name">CatalogID</span><span class="field-type">string</span><span class="field-desc">Optional reference to HardwareCatalog item</span></div>
+      </div>
+
+      <div class="firebase-doc">
+        <h4>📁 /Orders/{orderId}  <span style="font-size:12px;font-weight:400;color:var(--muted)">— NEW FIELDS REQUIRED</span></h4>
+        <div class="field-row"><span class="field-name">storeId</span><span class="field-type">string</span><span class="field-desc">Stores document ID of the selected store</span></div>
+        <div class="field-row"><span class="field-name">storeName</span><span class="field-type">string</span><span class="field-desc">Display name of selected store</span></div>
+        <div class="field-row"><span class="field-name">items</span><span class="field-type">array</span><span class="field-desc">Array of {name, qty, emoji} objects</span></div>
+        <div class="field-row"><span class="field-name">TotalAmount</span><span class="field-type">number</span><span class="field-desc">Total order value in Rs.</span></div>
+        <div class="field-row"><span class="field-name">paymentMethod</span><span class="field-type">string</span><span class="field-desc">One of: card, cash, ezcash, bank</span></div>
+        <div class="field-row"><span class="field-name">status</span><span class="field-type">string</span><span class="field-desc">new → accepted → completed | rejected</span></div>
+        <div class="field-row"><span class="field-name">createdAt</span><span class="field-type">timestamp</span><span class="field-desc">Used for daily/monthly revenue calculations</span></div>
+      </div>
+
+      <div class="firebase-doc">
+        <h4>📁 /Reviews/{reviewId}  <span style="font-size:12px;font-weight:400;color:var(--muted)">— NEW COLLECTION</span></h4>
+        <div class="field-row"><span class="field-name">orderId</span><span class="field-type">string</span><span class="field-desc">Reference to the Orders document</span></div>
+        <div class="field-row"><span class="field-name">storeId</span><span class="field-type">string</span><span class="field-desc">Reference to the Stores document</span></div>
+        <div class="field-row"><span class="field-name">rating</span><span class="field-type">number</span><span class="field-desc">Integer 1-5 star rating</span></div>
+        <div class="field-row"><span class="field-name">comment</span><span class="field-type">string</span><span class="field-desc">Optional text review from customer</span></div>
+        <div class="field-row"><span class="field-name">createdAt</span><span class="field-type">timestamp</span><span class="field-desc">Firestore serverTimestamp()</span></div>
+      </div>
+
+      <div class="firebase-doc">
+        <h4>📁 /HardwareCatalog/{itemId}  <span style="font-size:12px;font-weight:400;color:var(--muted)">— NEW COLLECTION</span></h4>
+        <div class="field-row"><span class="field-name">ItemName</span><span class="field-type">string</span><span class="field-desc">Master item name (e.g. "Portland Cement 50kg")</span></div>
+        <div class="field-row"><span class="field-name">Category</span><span class="field-type">string</span><span class="field-desc">Masonry / Metal / Plumbing / Electrical / etc.</span></div>
+        <div class="field-row"><span class="field-name">DefaultUnit</span><span class="field-type">string</span><span class="field-desc">Suggested unit for this item</span></div>
+        <div class="field-row"><span class="field-name">Description</span><span class="field-type">string</span><span class="field-desc">Customer-facing description shown in Browse Catalog</span></div>
+        <div class="field-row"><span class="field-name">PhotoURL</span><span class="field-type">string</span><span class="field-desc">Firebase Storage URL for item reference photo</span></div>
+        <div class="field-row"><span class="field-name">Emoji</span><span class="field-type">string</span><span class="field-desc">Fallback emoji displayed when no photo is set</span></div>
+        <div class="field-row"><span class="field-name">isActive</span><span class="field-type">boolean</span><span class="field-desc">true = shown to customers; false = hidden</span></div>
+        <div class="field-row"><span class="field-name">addedAt</span><span class="field-type">timestamp</span><span class="field-desc">Firestore serverTimestamp()</span></div>
+      </div>
+
+      <div style="background:rgba(91,200,250,0.08);border:1px solid rgba(91,200,250,0.2);border-radius:12px;padding:20px;margin-top:8px">
+        <h4 style="color:var(--info);margin-bottom:12px;font-size:14px">📋 Firestore Security Rules (recommended)</h4>
+        <pre style="font-size:12px;color:var(--muted);line-height:1.8;overflow-x:auto">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /Stores/{storeId} {
+      allow read: if true;
+      allow write: if request.auth != null; // use Firebase Auth
+    }
+    match /StoreInventory/{doc} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+    match /Orders/{orderId} {
+      allow read, write: if true; // tighten in production
+    }
+    match /Reviews/{reviewId} {
+      allow read: if true;
+      allow create: if true;
+      allow delete: if request.auth != null; // admin only
+    }
+    match /HardwareCatalog/{itemId} {
+      allow read: if true;
+      allow write: if request.auth != null; // admin only
+    }
+  }
+}</pre>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-settings">
+      <div class="section-title">Platform Settings</div>
+      <div style="max-width:560px">
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:16px">
+          <h4 style="margin-bottom:16px;font-size:14px">Commission Settings</h4>
+          <div class="form-group" style="margin-bottom:16px">
+            <label class="form-label">Platform Commission Rate</label>
+            <input class="form-field" type="number" value="4" min="0" max="20" step="0.5" id="commission-rate"> 
+            <div style="font-size:11px;color:var(--muted);margin-top:6px">Percentage deducted from each completed order</div>
+          </div>
+          <div class="form-group" style="margin-bottom:16px">
+            <label class="form-label">Payout Schedule</label>
+            <select class="form-field" id="payout-schedule">
+              <option value="weekly">Weekly (every Monday)</option>
+              <option value="biweekly">Bi-weekly</option>
+              <option value="monthly">Monthly</option>
+            </select>
+          </div>
+          <button class="btn-primary" onclick="showToast('Settings saved!')">Save Settings</button>
+        </div>
+
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px">
+          <h4 style="margin-bottom:16px;font-size:14px">Platform Info</h4>
+          <div class="form-group" style="margin-bottom:14px">
+            <label class="form-label">Platform Name</label>
+            <input class="form-field" type="text" value="HardwareLK">
+          </div>
+          <div class="form-group" style="margin-bottom:14px">
+            <label class="form-label">Support Email</label>
+            <input class="form-field" type="email" placeholder="support@hardwarelk.lk">
+          </div>
+          <div class="form-group" style="margin-bottom:16px">
+            <label class="form-label">Admin Password (change)</label>
+            <input class="form-field" type="password" placeholder="New admin password">
+          </div>
+          <button class="btn-primary" onclick="showToast('Platform info updated!')">Save Changes</button>
+        </div>
+      </div>
+    </div>
+
+  </div></div><footer id="admin-footer" style="display:none">
+  <div class="footer-inner">
+    <div class="footer-logo">
+      Hardware<span>LK</span>
+      <span style="color:var(--muted);font-size:12px;font-weight:400">Admin Panel</span>
+    </div>
+    <div class="footer-copy">© 2025 HardwareLK · All rights reserved · 🇱🇰</div>
+  </div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // Non-module script so functions are globally accessible from HTML onsubmit/onclick
+
+  const ADMIN_USER = 'admin';
+  const ADMIN_PASS = 'hardwarelk2025!';
+
+  window.adminLogin = function(e) {
+    e.preventDefault();
+    const u = document.getElementById('admin-user').value.trim();
+    const p = document.getElementById('admin-pass').value;
+    const err = document.getElementById('auth-error');
+    if (u === ADMIN_USER && p === ADMIN_PASS) {
+      err.style.display = 'none';
+      document.getElementById('auth-screen').style.display = 'none';
+      document.getElementById('app-layout').style.display = 'flex';
+      document.getElementById('admin-footer').style.display = 'block';
+      initFirebaseAndLoad();
+    } else {
+      err.style.display = 'block';
+    }
+  };
+
+  window.adminLogout = () => location.reload();
+</script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
+  import {
+    getFirestore, collection, getDocs, addDoc, doc, updateDoc, deleteDoc,
+    query, where, serverTimestamp, onSnapshot
+  } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAY53PkXTcCdJIi1_9i4KPAd6q5RkhjtIM",
+    authDomain: "hardwarelk.firebaseapp.com",
+    projectId: "hardwarelk",
+    storageBucket: "hardwarelk.firebasestorage.app",
+    messagingSenderId: "557067479290",
+    appId: "1:557067479290:web:9de2b5132d4cad578fc143"
+  };
+
+  let db;
+
+  window.initFirebaseAndLoad = function() {
+    const appInst = initializeApp(firebaseConfig);
+    db = getFirestore(appInst);
+    loadAllData();
+  };
+
+  window.toggleTheme = function() {
+    const html = document.documentElement;
+    const isDark = html.getAttribute('data-theme') === 'dark';
+    html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+    document.getElementById('theme-btn').textContent = isDark ? '☀️' : '🌙';
+  };
+
+  window.switchTab = function(tabId, el) {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    const tab = document.getElementById('tab-' + tabId);
+    if (tab) tab.classList.add('active');
+    if (el) el.classList.add('active');
+    const titles = {
+      overview:'Admin Dashboard', pending:'Pending Approvals', stores:'All Stores',
+      hardware:'Hardware Catalog', orders:'All Orders', reviews:'Customer Reviews',
+      firebase:'Firebase Schema', settings:'Platform Settings'
+    };
+    document.getElementById('tab-title').textContent = titles[tabId] || tabId;
+  };
+
+  window.showToast = function(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3500);
+  };
+
+  window.filterStores = (q) => {
+    document.querySelectorAll('#stores-tbody tr').forEach(r => {
+      r.style.display = r.textContent.toLowerCase().includes(q.toLowerCase()) ? '' : 'none';
+    });
+  };
+
+  window.filterOrders = (status) => {
+    document.querySelectorAll('#orders-tbody tr').forEach(r => {
+      r.style.display = (!status || r.textContent.includes(status)) ? '' : 'none';
+    });
+  };
+
+  let allStoresData = [];
+  let allOrdersData = [];
+
+  window.loadAllData = async function() {
+    document.getElementById('last-refresh').textContent = new Date().toLocaleTimeString();
+    await Promise.all([loadStores(), loadOrders(), loadHardwareCatalog(), loadReviews()]);
+  };
+
+  async function loadStores() {
+    try {
+      const snap = await getDocs(collection(db, "Stores"));
+      allStoresData = [];
+      let totalStores = 0, pending = 0, openStores = 0, suspended = 0;
+      let pendingHtml = '', storeRows = '';
+
+      snap.forEach(d => {
+        const s = { id: d.id, ...d.data() };
+        if (d.id === 'placeholder') return;
+        allStoresData.push(s);
+        totalStores++;
+        if (!s.isApproved && !s.isSuspended) pending++;
+        if (s.isSuspended) suspended++;
+        if (s.isOpen && s.isApproved && !s.isSuspended) openStores++;
+
+        if (!s.isApproved && !s.isSuspended) {
+          pendingHtml += `
+            <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:12px">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start">
+                <div>
+                  <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:4px">${s.ShopName||s.StoreName}</div>
+                  <div style="font-size:12px;color:var(--muted);margin-bottom:8px">
+                    👤 ${s.OwnerName||'—'} · 📞 ${s.Phone||'—'} · 📍 ${s.Location||'—'}
+                  </div>
+                  <div style="font-size:12px;color:var(--muted)">
+                    🔑 Store login: <code style="background:var(--surface2);padding:2px 8px;border-radius:4px">${s.StoreName||s.id}</code>
+                    · 📧 ${s.Email||'—'}
+                  </div>
+                </div>
+                <div style="display:flex;gap:8px;flex-shrink:0">
+                  <button class="btn-sm btn-approve" onclick="approveStore('${d.id}')">✓ Approve</button>
+                  <button class="btn-sm btn-reject" onclick="rejectStore('${d.id}')">✗ Reject</button>
+                </div>
+              </div>
+            </div>`;
+        }
+
+        let statusBadge;
+        if (s.isSuspended) {
+          const until = s.suspendedUntil ? ' until ' + new Date(s.suspendedUntil).toLocaleDateString('en-LK',{day:'numeric',month:'short'}) : '';
+          statusBadge = `<span class="badge badge-rejected" title="${s.suspendReason||''}">🚫 Suspended${until}</span>`;
+        } else {
+          statusBadge = s.isApproved ? '<span class="badge badge-approved">✅ Approved</span>' : '<span class="badge badge-pending">⏳ Pending</span>';
+        }
+        const shopBadge = s.isOpen ? '<span class="badge badge-open">Open</span>' : '<span class="badge badge-rejected">Closed</span>';
+        storeRows += `
+          <tr>
+            <td><code style="font-size:12px;color:var(--muted)">${s.StoreName||s.id}</code></td>
+            <td style="font-weight:600">${s.ShopName||'—'}</td>
+            <td>${s.OwnerName||'—'}</td>
+            <td>${s.Location||'—'}</td>
+            <td>${statusBadge}</td>
+            <td>${shopBadge}</td>
+            <td>${(s.AverageRating||0).toFixed(1)} ★</td>
+            <td style="display:flex;gap:5px;flex-wrap:wrap">
+              ${!s.isApproved && !s.isSuspended ? `<button class="btn-sm btn-approve" onclick="approveStore('${d.id}')">✓ Approve</button>` : ''}
+              ${s.isApproved && !s.isSuspended ? `<button class="btn-sm" style="border:1px solid var(--warning);color:var(--warning);background:rgba(255,187,58,.08)" onclick="suspendStore('${d.id}','${(s.ShopName||s.StoreName||'').replace(/'/g,"\\'")}')">🚫 Suspend</button>` : ''}
+              ${s.isSuspended ? `<button class="btn-sm btn-approve" onclick="reinstateStore('${d.id}')">✅ Reinstate</button>` : ''}
+              <button class="btn-sm btn-reject" onclick="deleteStore('${d.id}','${(s.ShopName||s.StoreName||'').replace(/'/g,"\\'")}')">🗑 Delete</button>
+            </td>
+          </tr>`;
+      });
+
+      document.getElementById('s-total-stores').textContent = totalStores;
+      document.getElementById('s-pending').textContent = pending;
+      document.getElementById('s-open').textContent = openStores;
+      if(document.getElementById('s-suspended')) document.getElementById('s-suspended').textContent = suspended;
+      document.getElementById('pending-badge').textContent = pending;
+      document.getElementById('pending-list').innerHTML = pendingHtml || '<div class="empty-state">No pending applications 🎉</div>';
+      document.getElementById('stores-tbody').innerHTML = storeRows || '<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--muted)">No stores found</td></tr>';
+    } catch(e) { window.showToast("Error loading stores: " + e.message); }
+  }
+
+  async function loadOrders() {
+    try {
+      const snap = await getDocs(collection(db, "Orders"));
+      allOrdersData = [];
+      let totalOrders = 0, totalRevenue = 0;
+      let rows = '', activity = '';
+
+      snap.forEach(d => {
+        const o = { id: d.id, ...d.data() };
+        if (d.id === 'placeholder') return;
+        allOrdersData.push(o);
+        totalOrders++;
+        if (o.status === 'completed') totalRevenue += (o.TotalAmount || 0);
+        const items = o.items ? o.items.map(i => `${i.name} ×${i.qty}`).join(', ') : '—';
+        const commission = Math.floor((o.TotalAmount||0) * 0.04);
+        const statusClass = { new:'badge-new', accepted:'badge-info', completed:'badge-completed', rejected:'badge-rejected' }[o.status] || '';
+        rows += `
+          <tr>
+            <td><code style="font-size:11px">${d.id.substring(0,10).toUpperCase()}</code></td>
+            <td>${o.storeName||'—'}</td>
+            <td style="font-size:12px;color:var(--muted);max-width:200px">${items}</td>
+            <td>Rs. ${(o.TotalAmount||0).toLocaleString()}</td>
+            <td style="color:var(--success)">Rs. ${commission.toLocaleString()}</td>
+            <td style="font-size:12px">${o.paymentMethod||'cash'}</td>
+            <td><span class="badge ${statusClass}">${o.status||'—'}</span></td>
+            <td style="font-size:12px;color:var(--muted)">${o.createdAt ? new Date(o.createdAt.toDate()).toLocaleDateString() : '—'}</td>
+          </tr>`;
+        activity += `
+          <tr>
+            <td><span class="badge badge-info">Order</span></td>
+            <td>${o.storeName||'—'} — ${(items).substring(0,40)}</td>
+            <td>Rs. ${(o.TotalAmount||0).toLocaleString()}</td>
+            <td><span class="badge ${statusClass}">${o.status}</span></td>
+            <td style="font-size:12px;color:var(--muted)">${o.createdAt ? new Date(o.createdAt.toDate()).toLocaleString() : '—'}</td>
+          </tr>`;
+      });
+
+      document.getElementById('s-total-orders').textContent = totalOrders;
+      document.getElementById('s-revenue').textContent = 'Rs. ' + totalRevenue.toLocaleString();
+      document.getElementById('s-commission').textContent = 'Rs. ' + Math.floor(totalRevenue * 0.04).toLocaleString();
+      document.getElementById('orders-tbody').innerHTML = rows || '<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--muted)">No orders yet</td></tr>';
+      document.getElementById('activity-feed').innerHTML = activity || '<tr><td colspan="5" style="text-align:center;padding:32px;color:var(--muted)">No activity yet</td></tr>';
+    } catch(e) { window.showToast("Error loading orders: " + e.message); }
+  }
+
+  async function loadHardwareCatalog() {
+    try {
+      const snap = await getDocs(collection(db, "HardwareCatalog"));
+      let rows = '';
+      snap.forEach(d => {
+        const item = d.data();
+        rows += `
+          <tr>
+            <td style="font-weight:500">${item.ItemName}</td>
+            <td><span class="badge badge-info">${item.Category||'—'}</span></td>
+            <td>${item.DefaultUnit||'—'}</td>
+            <td style="font-size:12px;color:var(--muted)">${item.Description||'—'}</td>
+            <td>
+              <div style="width:36px;height:36px;background:var(--surface2);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:18px">
+                ${item.Emoji||'🔩'}
+              </div>
+            </td>
+            <td style="display:flex;gap:6px">
+              <button class="btn-sm btn-reject" onclick="deleteHardwareItem('${d.id}','${item.ItemName.replace(/'/g,"\\'")}')">Delete</button>
+            </td>
+          </tr>`;
+      });
+      document.getElementById('hardware-tbody').innerHTML = rows || '<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--muted)">No catalog items yet. Add some above.</td></tr>';
+    } catch(e) { window.showToast("Error: " + e.message); }
+  }
+
+  async function loadReviews() {
+    try {
+      const snap = await getDocs(collection(db, "Reviews"));
+      let rows = '';
+      snap.forEach(d => {
+        const r = d.data();
+        const stars = '★'.repeat(r.rating||0) + '☆'.repeat(5-(r.rating||0));
+        rows += `
+          <tr>
+            <td><code style="font-size:11px">${(r.orderId||'').substring(0,10).toUpperCase()}</code></td>
+            <td style="font-size:12px;color:var(--muted)">${r.storeId||'—'}</td>
+            <td style="color:var(--warning)">${stars}</td>
+            <td style="font-size:12px;color:var(--muted)">${r.comment||'<em>No comment</em>'}</td>
+            <td><button class="btn-sm btn-reject" onclick="deleteReview('${d.id}')">Delete</button></td>
+          </tr>`;
+      });
+      document.getElementById('reviews-tbody').innerHTML = rows || '<tr><td colspan="5" style="text-align:center;padding:32px;color:var(--muted)">No reviews yet</td></tr>';
+    } catch(e) { window.showToast("Error: " + e.message); }
+  }
+
+  window.approveStore = async (id) => {
+    try {
+      await updateDoc(doc(db, "Stores", id), { isApproved: true, isSuspended: false });
+      window.showToast("Store approved! ✅");
+      loadAllData();
+    } catch(e) { window.showToast("Error: " + e.message); }
+  };
+
+  window.suspendStore = async (id, name) => {
+    // Step 1: days
+    const days = prompt(`Suspend "${name}" for how many days?\n(The store will be hidden from customers and the owner will see a suspension message)`);
+    if (!days || isNaN(days) || parseInt(days) <= 0) { window.showToast("Cancelled or invalid days"); return; }
+    // Step 2: reason
+    const reason = prompt(`Reason for suspending "${name}":\n(This will be shown to the store owner)`);
+    if (reason === null) { window.showToast("Cancelled"); return; }
+    // Step 3: confirm
+    if (!confirm(`⚠️ Confirm Suspension\n\nStore: ${name}\nDuration: ${days} day(s)\nReason: ${reason||'No reason given'}\n\nThe store will be immediately hidden from customers.\nThe owner will be told to contact admin@hardwarelk.lk`)) return;
+    try {
+      const until = new Date();
+      until.setDate(until.getDate() + parseInt(days));
+      await updateDoc(doc(db, "Stores", id), {
+        isSuspended: true,
+        isOpen: false,
+        suspendedUntil: until.toISOString(),
+        suspendReason: reason || 'Policy violation',
+        suspendedAt: new Date().toISOString(),
+        suspendedDays: parseInt(days)
+      });
+      window.showToast(`"${name}" suspended for ${days} day(s). ✅`);
+      loadAllData();
+    } catch(e) { window.showToast("Error: " + e.message); }
+  };
+
+  window.reinstateStore = async (id) => {
+    if (!confirm("Remove suspension and reinstate this store?")) return;
+    try {
+      await updateDoc(doc(db, "Stores", id), {
+        isSuspended: false,
+        isOpen: true,
+        suspendedUntil: null,
+        suspendReason: null
+      });
+      window.showToast("Store reinstated! ✅");
+      loadAllData();
+    } catch(e) { window.showToast("Error: " + e.message); }
+  };
+
+  window.deleteStore = async (id, name) => {
+    if (!confirm(`⚠️ PERMANENTLY DELETE "${name}"?\n\nThis cannot be undone. All store data will be removed.`)) return;
+    try {
+      await deleteDoc(doc(db, "Stores", id));
+      window.showToast(`"${name}" permanently deleted.`);
+      loadAllData();
+    } catch(e) { window.showToast("Error: " + e.message); }
+  };
+
+  // Keep old name for compatibility
+  window.rejectStore = window.deleteStore;
+
+  window.addHardwareItem = async () => {
+    const name = document.getElementById('hw-name').value.trim();
+    const cat = document.getElementById('hw-category').value;
+    const unit = document.getElementById('hw-unit').value;
+    const desc = document.getElementById('hw-desc').value.trim();
+    if (!name) { window.showToast("Enter item name"); return; }
+    const emojiMap = {
+      Masonry:'🪨', Metal:'⚙️', Plumbing:'🔵', Electrical:'💡',
+      Wood:'🪵', Roofing:'🏠', Finishing:'🎨', Hardware:'🔩', Tools:'🔨', Safety:'🦺', Other:'📦'
+    };
+    try {
+      await addDoc(collection(db, "HardwareCatalog"), {
+        ItemName: name, Category: cat, DefaultUnit: unit,
+        Description: desc, Emoji: emojiMap[cat]||'🔩',
+        isActive: true, addedAt: serverTimestamp()
+      });
+      document.getElementById('hw-name').value = '';
+      document.getElementById('hw-desc').value = '';
+      window.showToast(name + " added to catalog!");
+      loadHardwareCatalog();
+    } catch(e) { window.showToast("Error: " + e.message); }
+  };
+
+  window.deleteHardwareItem = async (id, name) => {
+    if (!confirm("Delete " + name + " from catalog?")) return;
+    try {
+      await deleteDoc(doc(db, "HardwareCatalog", id));
+      window.showToast(name + " deleted.");
+      loadHardwareCatalog();
+    } catch(e) { window.showToast("Error: " + e.message); }
+  };
+
+  window.deleteReview = async (id) => {
+    if (!confirm("Delete this review?")) return;
+    try {
+      await deleteDoc(doc(db, "Reviews", id));
+      window.showToast("Review deleted.");
+      loadReviews();
+    } catch(e) { window.showToast("Error: " + e.message); }
+  };
+
+  window.toggleAdminPw=(id,btn)=>{const inp=document.getElementById(id);inp.type=inp.type==='password'?'text':'password';btn.textContent=inp.type==='password'?'👁':'🙈';};
+</script>
+</body>
+</html>
